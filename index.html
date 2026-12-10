@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Pet Care Clinic — Veterinaria 3D</title>
+<style>
+:root{--navy:#25365f;--blue:#5c9ee8;--pink:#ff91b6;--cream:#fff7ed;--gold:#ffd45d;--green:#66c98b}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#b8e7f8;font-family:system-ui,-apple-system,Segoe UI,Arial,sans-serif;touch-action:manipulation}
+#scene{position:fixed;inset:0}canvas{display:block;width:100%;height:100%}
+#ui{position:fixed;inset:0;pointer-events:none;color:var(--navy)}
+.top{position:absolute;top:12px;left:12px;right:12px;display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.brand,.stats,.quest{background:#fffaf1eF;border:2px solid #fff;box-shadow:0 5px 18px #355a7b25;border-radius:18px;padding:9px 13px;backdrop-filter:blur(9px)}
+.brand b{display:block;font-size:clamp(16px,3vw,23px);font-weight:1000;letter-spacing:-.6px;color:#28639a}
+.brand small{font-weight:900;letter-spacing:2px;color:#f08b9e;font-size:9px}
+.stats{font-weight:900;font-size:14px;white-space:nowrap}
+.quest{position:absolute;top:82px;left:50%;transform:translateX(-50%);font-size:12px;font-weight:850;white-space:normal;text-align:center;line-height:1.35;max-width:94vw}
+#toast{position:absolute;top:145px;left:50%;transform:translateX(-50%);background:#273960eF;color:white;border-radius:15px;padding:10px 15px;font-size:13px;font-weight:800;opacity:0;transition:opacity .2s;white-space:nowrap}
+#bottom{position:absolute;left:12px;right:12px;bottom:12px;display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+.tools{pointer-events:auto;display:flex;gap:7px;flex-wrap:wrap;max-width:min(650px,72vw)}
+.tool{border:2px solid #fff;background:#fffaf1ef;color:var(--navy);border-radius:16px;padding:8px 10px;min-width:74px;box-shadow:0 5px 14px #29415d22;font-weight:900;font-size:11px;display:flex;align-items:center;gap:6px;flex-direction:column}
+.tool span{font-size:24px;line-height:1}.tool.active{background:#ffe18a;border-color:#fff;transform:translateY(-4px);box-shadow:0 7px 0 #e6ae46}
+#help{background:#25365fdc;color:white;border-radius:14px;padding:9px 12px;font-size:11px;font-weight:700;max-width:210px;line-height:1.35}
+#menu,#complete,#pause{position:fixed;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;padding:18px;background:linear-gradient(130deg,#173c64aa,#453d7baa);backdrop-filter:blur(8px)}
+.panel{width:min(520px,95vw);background:linear-gradient(160deg,#fffdf7,#eaf7ff);border:3px solid white;border-radius:28px;padding:25px;text-align:center;box-shadow:0 24px 70px #1b335766;color:var(--navy)}
+.logo{font-weight:1000;font-size:clamp(36px,8vw,60px);letter-spacing:-2px;line-height:.95;color:#347db2;text-shadow:0 4px 0 #a8ddf5}
+.sub{font-weight:1000;letter-spacing:3px;color:#ef8ca8;margin:9px 0 16px;font-size:12px}
+.panel p{font-size:14px;line-height:1.5;color:#526887}
+.bigbtn{border:0;border-radius:16px;padding:13px 24px;background:linear-gradient(#ffda72,#ffb94e);box-shadow:0 6px 0 #d99436;color:#65410e;font-weight:1000;font-size:16px;margin:6px;cursor:pointer}
+.petrow{display:flex;justify-content:center;gap:12px;margin:16px 0}
+.petchoice{border:3px solid white;border-radius:18px;background:#dff3ff;padding:10px 15px;font-weight:900;color:#315276;cursor:pointer}
+.petchoice.selected{border-color:#ffbf55;background:#fff0c8}
+#complete,#pause{display:none}
+#mobile{position:fixed;right:12px;bottom:105px;display:none;gap:8px;pointer-events:auto}
+.mbtn{border:2px solid white;background:#fffaf0e8;border-radius:15px;padding:10px 13px;font-size:12px;font-weight:900;color:var(--navy)}
+@media(max-width:650px){.quest{top:75px;font-size:10px}.brand{padding:7px 9px}.stats{font-size:12px;padding:7px 9px}.tools{max-width:100%;gap:5px}.tool{min-width:60px;padding:7px 8px;font-size:10px}.tool span{font-size:21px}#bottom{align-items:flex-end}#help{display:none}#toast{top:125px;font-size:11px}#mobile{display:flex}}
+</style>
+</head>
+<body>
+<div id="scene"></div>
+<div id="ui">
+ <div class="top">
+  <div class="brand"><b>🐾 PET CARE CLINIC</b><small>VETERINARIA 3D</small></div>
+  <div class="stats"><span id="coins">🪙 0</span> &nbsp; <span id="stars">⭐ 0</span></div>
+ </div>
+ <div class="quest" id="quest">Misión: revisa a tu paciente y ayúdalo a sentirse mejor.</div>
+ <div id="toast">¡Muy bien!</div>
+ <div id="bottom">
+  <div class="tools" id="tools">
+   <button class="tool active" data-tool="stethoscope"><span>🩺</span>Revisar</button>
+   <button class="tool" data-tool="thermometer"><span>🌡️</span>Temperatura</button>
+   <button class="tool" data-tool="medicine"><span>🧴</span>Medicina</button>
+   <button class="tool" data-tool="bandage"><span>🩹</span>Curita</button>
+   <button class="tool" data-tool="comfort"><span>💗</span>Caricias</button>
+  </div>
+  <div id="help">1. Elige una herramienta.<br>2. Toca al paciente para usarla.<br>3. Completa todos los cuidados.</div>
+ </div>
+ <div id="mobile"><button class="mbtn" id="changePet">SIGUIENTE MASCOTA ↻</button></div>
+</div>
+<div id="menu">
+ <div class="panel">
+  <div class="logo">PET CARE</div><div class="sub">CLINIC · VETERINARIA 3D</div>
+  <p>¡Bienvenido a tu clínica! Atiende perros, cerditos, gallinas, cocodrilos, burritos y tiburones. Cada paciente tiene una misión de cuidado diferente.</p>
+  <div class="petrow" style="flex-wrap:wrap"><button class="petchoice selected" data-pet="dog">🐶 Perrito</button><button class="petchoice" data-pet="pig">🐷 Cerdito</button><button class="petchoice" data-pet="chicken">🐔 Gallina</button><button class="petchoice" data-pet="croc">🐊 Cocodrilo</button><button class="petchoice" data-pet="donkey">🫏 Burrito</button><button class="petchoice" data-pet="shark">🦈 Tiburón</button></div>
+  <button class="bigbtn" id="play">ABRIR LA CLÍNICA ✨</button>
+  <p style="font-size:11px">Lee la misión para saber qué herramienta usar primero. Elige la herramienta correcta y toca a tu paciente. Funciona con mouse, pantalla táctil y iPad.</p>
+ </div>
+</div>
+<div id="complete">
+ <div class="panel"><div class="logo">¡PACIENTE FELIZ!</div><div class="sub">CUIDADO COMPLETADO 💖</div><p id="endtext">Tu paciente se siente mucho mejor gracias a ti.</p><button class="bigbtn" id="next">ATENDER OTRA MASCOTA ➜</button></div>
+</div>
+<div id="pause">
+ <div class="panel"><div class="logo" style="font-size:45px">PAUSA</div><p>La clínica puede esperar un momento.</p><button class="bigbtn" id="resume">CONTINUAR</button></div>
+</div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const mount=document.getElementById('scene');
+const scene=new THREE.Scene();scene.background=new THREE.Color(0xb8e8fb);scene.fog=new THREE.Fog(0xb8e8fb,18,42);
+const camera=new THREE.PerspectiveCamera(42,innerWidth/innerHeight,.1,100);camera.position.set(0,7.2,13.5);camera.lookAt(0,1.7,0);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;mount.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xe9f8ff,0x897b8c,2.0));
+const sun=new THREE.DirectionalLight(0xfff1d9,3.0);sun.position.set(-5,11,8);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);scene.add(sun);
+const mat=(c,r=.8,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+const M={wall:mat(0xffe9d6),floor:mat(0xe9cba9),blue:mat(0x75bce9),blue2:mat(0x4f91cf),pink:mat(0xffb4c7),pink2:mat(0xf48ca8),orange:mat(0xffad42),orange2:mat(0xf18b2d),white:mat(0xfff8ef),dark:mat(0x292332),brown:mat(0x653b2b),green:mat(0x7cc995),wood:mat(0xc78e63),gold:mat(0xffd66c,.35,.15),red:mat(0xf47c83),glass:mat(0x8bd8ee,.2,.1)};
+function group(parent=scene,pos=[0,0,0]){const g=new THREE.Group();g.position.set(...pos);parent.add(g);return g}
+function add(geo,ma,p,pos=[0,0,0],scale=[1,1,1]){const o=new THREE.Mesh(geo,ma);o.position.set(...pos);o.scale.set(...scale);o.castShadow=true;o.receiveShadow=true;p.add(o);return o}
+const sph=new THREE.SphereGeometry(1,24,18);
+function box(p,ma,pos,scale,round=false){return add(new THREE.BoxGeometry(...scale),ma,p,pos)}
+// clinic floor, walls and trims
+box(scene,M.floor,[0,-.28,0],[18,.5,15]);
+box(scene,M.wall,[0,4.3,-6.8],[18,9,.35]);
+box(scene,M.wall,[-8.8,4.3,0],[.35,9,13.5]);
+box(scene,M.wall,[8.8,4.3,0],[.35,9,13.5]);
+box(scene,M.pink,[0,8.85,-6.55],[18,.18,.5]);
+for(let x=-7;x<=7;x+=2)box(scene,M.wood,[x,0,-6.55],[.08,8.2,.12]);
+// window
+box(scene,M.blue2,[-4.6,4.3,-6.53],[4.1,3.3,.12]);box(scene,M.glass,[-4.6,4.3,-6.42],[3.8,3,.08]);
+box(scene,M.white,[-4.6,4.3,-6.3],[.12,3.25,.15]);box(scene,M.white,[-4.6,4.3,-6.3],[3.9,.12,.15]);
+// outside green hills through window
+for(let i=0;i<7;i++){const t=add(new THREE.SphereGeometry(1,12,10),M.green,scene,[-6.1+i*.5,2.9,-6.2],[.65,.45,.1]);}
+// wall sign
+const sign=group(scene,[2.5,6.1,-6.48]);box(sign,M.blue2,[0,0,0],[4.2,1.7,.16]);box(sign,M.white,[0,0,.1],[4,.14,.06]); 
+// simple paw icon on sign
+for(const [x,y,s] of [[0,-.25,.38],[-.55,.35,.22],[-.18,.55,.22],[.2,.55,.22],[.56,.35,.22]])add(sph,M.pink,sign,[x,y,.2],[s,s,s]);
+// wall shelves and jars
+box(scene,M.wood,[6.4,4.5,-6.15],[3.2,.18,.7]);box(scene,M.wood,[6.4,5.7,-6.15],[3.2,.18,.7]);
+for(let i=0;i<5;i++){const jar=group(scene,[5.2+i*.58,4.9,-6]);add(new THREE.CylinderGeometry(.17,.2,.55,16),[M.blue,M.pink,M.green,M.white][i%4],jar,[0,.25,0]);add(new THREE.CylinderGeometry(.18,.18,.08,16),M.gold,jar,[0,.56,0]);}
+// plant
+const plant=group(scene,[-7.1,.05,-4.9]);add(new THREE.CylinderGeometry(.35,.45,.65,16),M.pink,plant,[0,.3,0]);for(let i=0;i<6;i++){const leaf=add(new THREE.SphereGeometry(.3,12,10),M.green,plant,[Math.cos(i)*.45,.9+Math.sin(i*.8)*.25,Math.sin(i)*.25],[.5,1,.35]);leaf.rotation.z=Math.cos(i)*.5}
+// exam table
+const table=group(scene,[0,0,0]);box(table,M.blue2,[0,1.15,0],[5.4,.35,3.2]);box(table,M.blue,[0,1.37,0],[5.25,.18,3.08]);for(const x of [-2.2,2.2])for(const z of [-1.2,1.2])add(new THREE.CylinderGeometry(.12,.15,1.15,12),M.white,table,[x,.55,z]);
+// paw prints on table
+for(const x of [-1.8,-.8,.8,1.8]){for(const z of [-.85,.85]){add(sph,M.white,table,[x,1.48,z],[.17,.045,.17]);for(let k=-1;k<=1;k++)add(sph,M.white,table,[x+k*.16,1.53,z+.2],[.06,.04,.07]);}}
+// cabinet, medical cross
+box(scene,M.white,[-6,.95,1.3],[2.3,1.9,1.2]);box(scene,M.red,[-6,.98,.66],[.3,1.1,.12]);box(scene,M.red,[-6,.98,.66],[1.1,.3,.12]);
+// exam monitor
+box(scene,M.blue2,[6.5,2.5,-2.6],[2.5,1.8,.25]);box(scene,M.dark,[6.5,2.5,-2.43],[2.25,1.55,.08]);
+const pulse=group(scene,[6.5,2.5,-2.32]);const lineMat=new THREE.MeshBasicMaterial({color:0x4ce7e0});const pts=[[-.9,0,0],[-.55,0,0],[-.38,.25,0],[-.2,-.25,0],[0,.55,0],[.18,-.08,0],[.38,0,0],[.9,0,0]].map(a=>new THREE.Vector3(...a));pulse.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),lineMat));
+// ceiling lamps
+for(const x of [-4,0,4]){add(new THREE.CylinderGeometry(.75,.85,.12,24),M.gold,scene,[x,8.2,-.5]);add(new THREE.SphereGeometry(.6,16,12),M.white,scene,[x,8.05,-.5],[1,.25,1]);}
+// characters, intentionally toy-like forms inspired by user's pig and googly-eyed dog drawings
+let petGroup=null, petType='dog', petParts={};let animationTime=0;
+function makeDog(){
+ const g=group(scene,[0,1.5,0]),parts={};
+ // body + big head
+ parts.body=add(sph,M.orange,g,[0,.25,0],[.92,.7,.7]);
+ parts.head=add(sph,M.orange,g,[0,1.25,.08],[.94,.91,.8]);
+ // ears floppy
+ parts.earL=add(sph,M.orange2,g,[-.95,1.45,-.03],[.34,.72,.22]);parts.earL.rotation.z=-.55;
+ parts.earR=add(sph,M.orange2,g,[.95,1.48,-.03],[.34,.72,.22]);parts.earR.rotation.z=.55;
+ // muzzle black nose
+ add(sph,M.dark,g,[0,1.12,.79],[.5,.34,.25]);
+ // tongue
+ parts.tongue=add(new THREE.SphereGeometry(.24,16,12),M.red,g,[.12,.76,.79],[.55,.7,.25]);parts.tongue.rotation.z=-.25;
+ // huge eyes on stalk-like upper face
+ for(const x of [-.34,.34]){add(sph,M.white,g,[x,1.95,.48],[.35,.42,.3]);add(sph,M.dark,g,[x+.08,1.92,.75],[.075,.11,.045]);}
+ // paws
+ for(const x of [-.55,.55])for(const z of [-.35,.45])add(sph,M.orange2,g,[x,-.27,z],[.27,.18,.32]);
+ // bandage spot
+ parts.wound=group(g,[.65,.45,.57]);add(sph,M.pink,g,[0,0,0],[.18,.12,.06]);add(sph,M.white,parts.wound,[0,0,.04],[.2,.09,.03]);add(sph,M.red,parts.wound,[0,0,.075],[.035,.09,.015]);
+ // tail
+ parts.tail=add(new THREE.CapsuleGeometry(.08,.42,4,8),M.orange2,g,[-.92,.35,-.3]);parts.tail.rotation.z=-.8;
+ return {g,parts};
+}
+function makePig(){
+ const g=group(scene,[0,1.5,0]),parts={};
+ parts.body=add(sph,M.pink,g,[0,.25,0],[.98,.78,.76]);
+ parts.head=add(sph,M.pink,g,[0,1.2,.05],[.95,.9,.78]);
+ // ears
+ parts.earL=add(new THREE.ConeGeometry(.35,.8,7),M.pink,g,[-.62,2.05,.05]);parts.earL.rotation.z=.55;
+ parts.earR=add(new THREE.ConeGeometry(.35,.8,7),M.pink,g,[.62,2.05,.05]);parts.earR.rotation.z=-.55;
+ // snout pink
+ add(sph,M.pink2,g,[0,1.05,.75],[.55,.42,.18]);
+ for(const x of [-.17,.17])add(sph,M.dark,g,[x,1.08,.91],[.06,.12,.04]);
+ for(const x of [-.28,.28]){add(sph,M.dark,g,[x,1.72,.65],[.07,.11,.05]);}
+ // tiny smile curve
+ const smilePts=[new THREE.Vector3(-.18,.73,.79),new THREE.Vector3(0,.64,.84),new THREE.Vector3(.18,.73,.79)];g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(smilePts),new THREE.LineBasicMaterial({color:0x713d48})));
+ for(const x of [-.57,.57])for(const z of [-.3,.4])add(sph,M.pink2,g,[x,-.28,z],[.25,.18,.3]);
+ parts.wound=group(g,[.66,.45,.55]);add(sph,M.pink2,parts.wound,[0,0,0],[.18,.12,.06]);add(sph,M.white,parts.wound,[0,0,.04],[.2,.09,.03]);add(sph,M.red,parts.wound,[0,0,.075],[.035,.09,.015]);
+ return {g,parts};
+}
+
+function makeChicken(){
+ const g=group(scene,[0,1.5,0]),parts={};
+ parts.body=add(sph,M.white,g,[0,.25,0],[.8,.9,.68]);parts.head=add(sph,M.white,g,[0,1.38,.1],[.75,.72,.67]);
+ for(let i=0;i<3;i++)add(new THREE.SphereGeometry(.2,14,10),M.red,g,[-.22+i*.22,2.06,.12],[.55,1,.45]);
+ const beak=add(new THREE.ConeGeometry(.28,.48,5),M.gold,g,[0,1.28,.78]);beak.rotation.x=Math.PI/2;
+ for(const x of [-.28,.28]){add(sph,M.white,g,[x,1.73,.57],[.25,.29,.2]);add(sph,M.dark,g,[x+.04,1.72,.75],[.075,.1,.045]);}
+ for(const x of [-.4,.4]){const wing=add(sph,M.white,g,[x,.3,.5],[.35,.52,.18]);wing.rotation.z=x<0?-.35:.35;}
+ for(const x of [-.28,.28]){add(new THREE.CylinderGeometry(.045,.06,.55,8),M.gold,g,[x,-.65,.05]);add(sph,M.gold,g,[x,-.92,.12],[.25,.1,.3]);}
+ parts.wound=group(g,[.62,.45,.52]);add(sph,M.pink,parts.wound,[0,0,0],[.18,.12,.06]);add(sph,M.white,parts.wound,[0,0,.04],[.2,.09,.03]);add(sph,M.red,parts.wound,[0,0,.075],[.035,.09,.015]);return {g,parts};
+}
+function makeCroc(){
+ const g=group(scene,[0,1.5,0]),parts={},green=mat(0x55b957),green2=mat(0x67cb68);
+ parts.body=add(sph,green,g,[0,.15,-.05],[1.12,.62,.75]);parts.head=add(sph,green,g,[0,1.05,.18],[.82,.7,.68]);
+ add(sph,green2,g,[0,.72,.85],[1.05,.34,.55]);
+ for(const x of [-.55,.55]){add(sph,M.dark,g,[x,1.58,.52],[.11,.15,.08]);add(sph,M.white,g,[x,1.88,.35],[.28,.3,.25]);add(sph,M.dark,g,[x+.04,1.88,.57],[.07,.1,.04]);}
+ for(let i=0;i<7;i++){const tooth=add(new THREE.ConeGeometry(.085,.19,5),M.white,g,[-.45+i*.15,.52,1.16]);tooth.rotation.x=Math.PI;}
+ for(let i=0;i<5;i++){const spike=add(new THREE.ConeGeometry(.18,.42,5),M.blue2,g,[-.72+i*.36,.83,-.3]);spike.rotation.z=Math.PI;}
+ for(const x of [-.65,.65])add(sph,mat(0x409f48),g,[x,-.35,.25],[.28,.25,.36]);
+ parts.wound=group(g,[.55,.2,.7]);add(sph,M.pink,parts.wound,[0,0,0],[.18,.12,.06]);add(sph,M.white,parts.wound,[0,0,.04],[.2,.09,.03]);add(sph,M.red,parts.wound,[0,0,.075],[.035,.09,.015]);return {g,parts};
+}
+function makeDonkey(){
+ const g=group(scene,[0,1.5,0]),parts={},grey=mat(0x9298a7),inner=mat(0xe6a6b4);
+ parts.body=add(sph,grey,g,[0,.2,0],[.83,.82,.68]);parts.head=add(sph,grey,g,[0,1.22,.16],[.72,.83,.62]);
+ for(const x of [-.36,.36]){const ear=add(new THREE.ConeGeometry(.22,.95,7),grey,g,[x,2.25,.05]);ear.rotation.z=x<0?-.18:.18;add(new THREE.ConeGeometry(.12,.58,7),inner,g,[x,2.27,.18]);}
+ add(sph,mat(0xd9d2c9),g,[0,.92,.68],[.53,.42,.28]);
+ for(const x of [-.18,.18])add(sph,M.dark,g,[x,1.5,.73],[.055,.09,.04]);add(sph,M.dark,g,[0,.9,.94],[.055,.08,.04]);
+ for(const x of [-.5,.5])for(const z of [-.25,.35])add(new THREE.CylinderGeometry(.13,.17,.78,10),mat(0x777d8b),g,[x,-.53,z]);
+ parts.wound=group(g,[.62,.35,.52]);add(sph,M.pink,parts.wound,[0,0,0],[.18,.12,.06]);add(sph,M.white,parts.wound,[0,0,.04],[.2,.09,.03]);add(sph,M.red,parts.wound,[0,0,.075],[.035,.09,.015]);return {g,parts};
+}
+function makeShark(){
+ const g=group(scene,[0,1.5,0]),parts={},blue=mat(0x6b91b7);
+ parts.body=add(sph,blue,g,[0,.25,0],[.92,.95,.7]);parts.head=add(sph,blue,g,[0,1.18,.12],[.92,.78,.7]);
+ add(sph,M.white,g,[0,.68,.62],[.78,.46,.2]);
+ for(const x of [-.37,.37]){add(sph,M.white,g,[x,1.77,.53],[.29,.31,.22]);add(sph,M.dark,g,[x+.04,1.77,.72],[.08,.1,.04]);}
+ add(sph,M.dark,g,[0,1.02,.79],[.58,.19,.1]);for(let i=0;i<7;i++)add(new THREE.ConeGeometry(.085,.19,5),M.white,g,[-.45+i*.15,.91,.89]);
+ const fin=add(new THREE.ConeGeometry(.4,.75,4),mat(0x527da8),g,[0,2.05,-.15]);fin.rotation.z=Math.PI;
+ for(const x of [-.78,.78]){const f=add(new THREE.ConeGeometry(.25,.65,4),mat(0x527da8),g,[x,.25,.05]);f.rotation.z=x<0?-.9:.9;}
+ parts.wound=group(g,[.65,.2,.55]);add(sph,M.pink,parts.wound,[0,0,0],[.18,.12,.06]);add(sph,M.white,parts.wound,[0,0,.04],[.2,.09,.03]);add(sph,M.red,parts.wound,[0,0,.075],[.035,.09,.015]);return {g,parts};
+}
+
+function makeVet(){
+ const g=group(scene,[-3,0,1.4]);add(sph,M.pink,g,[0,1.55,0],[.62,.85,.5]);add(sph,M.white,g,[0,1.6,.43],[.58,.8,.14]);
+ add(sph,M.pink,g,[0,2.7,.05],[.62,.62,.55]);add(sph,M.pink2,g,[0,2.65,.52],[.4,.32,.15]);
+ for(const x of [-.16,.16])add(sph,M.dark,g,[x,2.72,.66],[.06,.11,.04]);
+ // stethoscope
+ const curve=new THREE.CatmullRomCurve3([new THREE.Vector3(-.38,2.1,.57),new THREE.Vector3(-.25,1.55,.62),new THREE.Vector3(.1,1.4,.62),new THREE.Vector3(.3,1.9,.62)]);
+ g.add(new THREE.Mesh(new THREE.TubeGeometry(curve,24,.045,8,false),M.blue2));
+ add(new THREE.CylinderGeometry(.12,.12,.08,16),M.gold,g,[.3,1.9,.62]);
+ // arms
+ for(const x of [-.6,.6]){const arm=add(new THREE.CapsuleGeometry(.14,.65,4,8),M.white,g,[x,1.55,.05]);arm.rotation.z=x<0?-.5:.5;}
+ return g;
+}
+const vet=makeVet();
+const petFactories={dog:makeDog,pig:makePig,chicken:makeChicken,croc:makeCroc,donkey:makeDonkey,shark:makeShark};
+const petNames={dog:'Perrito',pig:'Cerdito',chicken:'Gallina',croc:'Cocodrilo',donkey:'Burrito',shark:'Tiburón'};
+const petMissions={
+ dog:{diagnosis:'Tiene tos y una pequeña raspadura.',tasks:['stethoscope','thermometer','medicine','bandage','comfort']},
+ pig:{diagnosis:'Tiene una raspadura y necesita descansar.',tasks:['stethoscope','bandage','medicine','comfort']},
+ chicken:{diagnosis:'Está cansada y necesita una revisión.',tasks:['stethoscope','thermometer','medicine','comfort']},
+ croc:{diagnosis:'Tiene una escama lastimada.',tasks:['stethoscope','bandage','medicine','comfort']},
+ donkey:{diagnosis:'Está acalorado y tiene una pequeña herida.',tasks:['thermometer','stethoscope','medicine','bandage','comfort']},
+ shark:{diagnosis:'Tiene una aletita raspada.',tasks:['stethoscope','bandage','medicine','comfort']}
+};
+const toolNames={stethoscope:'🩺 Revisarlo con el estetoscopio',thermometer:'🌡️ Tomarle la temperatura',medicine:'🧴 Darle su medicina',bandage:'🩹 Limpiar y cubrir su raspadura',comfort:'💗 Darle cariño y dejarlo descansar'};
+function setPet(type){if(petGroup)scene.remove(petGroup);petType=type;const built=petFactories[type]();petGroup=built.g;petParts=built.parts;petGroup.position.set(.65,1.55,.2);petGroup.scale.setScalar(type==='croc'?1.0:1.05);petGroup.rotation.y=-.08;document.querySelectorAll('.petchoice').forEach(b=>b.classList.toggle('selected',b.dataset.pet===type));}
+setPet('dog');
+// floating hearts/sparkles
+const floaters=[];for(let i=0;i<18;i++){const o=add(sph,i%2?M.gold:M.white,scene,[(Math.random()-.5)*14,2+Math.random()*5,-1-Math.random()*5],[.045,.045,.045]);floaters.push({o,phase:Math.random()*6});}
+const labels={stethoscope:'Revisión completa',thermometer:'Temperatura revisada',medicine:'Medicina administrada',bandage:'Curita colocada',comfort:'¡Mascota tranquila!'};
+let done=new Set(),selected='stethoscope',coins=0,stars=0,started=false,completed=false,toastTimer=0;
+const toast=document.getElementById('toast'),quest=document.getElementById('quest');
+function showToast(s){toast.textContent=s;toast.style.opacity=1;toastTimer=2.8}
+function nextTask(){return petMissions[petType].tasks.find(t=>!done.has(t))}
+function updateHud(){document.getElementById('coins').textContent='🪙 '+coins;document.getElementById('stars').textContent='⭐ '+stars;const task=nextTask();quest.textContent=task?`🐾 ${petNames[petType]}: ${petMissions[petType].diagnosis} SIGUIENTE: ${toolNames[task]}`:`✅ ¡${petNames[petType]} ya está feliz!`}
+function selectTool(t){selected=t;document.querySelectorAll('.tool').forEach(b=>b.classList.toggle('active',b.dataset.tool===t));showToast('Elegiste: '+toolNames[t])}
+updateHud();
+document.querySelectorAll('.tool').forEach(b=>b.addEventListener('click',()=>selectTool(b.dataset.tool)));
+document.querySelectorAll('.petchoice').forEach(b=>b.addEventListener('click',()=>{setPet(b.dataset.pet);done.clear();completed=false;updateHud()}));
+function treat(){
+ if(!started||completed)return;
+ const required=nextTask();if(!required)return;
+ if(selected!==required){showToast('💡 Primero debes: '+toolNames[required]+'.');return}
+ done.add(selected);coins+=25;stars+=1;updateHud();
+ if(selected==='bandage'&&petParts.wound)petParts.wound.visible=false;
+ if(selected==='comfort'&&petParts.head)petParts.head.scale.y*=1.08;
+ showToast('✨ '+labels[selected]+' · +25 monedas');
+ if(!nextTask()){completed=true;setTimeout(()=>{document.getElementById('endtext').textContent='¡'+petNames[petType]+' ya se siente mucho mejor! Ganaste '+(done.size*25)+' monedas y '+done.size+' estrellas.';document.getElementById('complete').style.display='flex'},850)}
+}
+const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();
+function pointerAction(e){if(!started||completed)return;pointer.x=e.clientX/innerWidth*2-1;pointer.y=-(e.clientY/innerHeight)*2+1;raycaster.setFromCamera(pointer,camera);const hits=raycaster.intersectObject(petGroup,true);if(hits.length)treat();else showToast('¡Toca a tu paciente para darle cuidados!')}
+renderer.domElement.addEventListener('pointerdown',pointerAction);
+document.getElementById('play').onclick=()=>{document.getElementById('menu').style.display='none';started=true;showToast('¡Llegó tu primer paciente!')};
+const petOrder=['dog','pig','chicken','croc','donkey','shark'];function nextPet(){document.getElementById('complete').style.display='none';done.clear();completed=false;const idx=petOrder.indexOf(petType);setPet(petOrder[(idx+1)%petOrder.length]);selected='stethoscope';document.querySelectorAll('.tool').forEach(b=>b.classList.toggle('active',b.dataset.tool===selected));updateHud();showToast('¡Nuevo paciente! Lee la misión para saber qué hacer.')}
+document.getElementById('next').onclick=nextPet;document.getElementById('changePet').onclick=()=>{if(started&&!completed)nextPet()};
+document.getElementById('resume').onclick=()=>document.getElementById('pause').style.display='none';
+let clock=new THREE.Clock();
+function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);animationTime+=dt;
+ if(petGroup){petGroup.position.y=1.55+Math.sin(animationTime*2.3)*.045;petGroup.rotation.z=Math.sin(animationTime*1.5)*.018;if(petParts.earL)petParts.earL.rotation.z=(petType==='dog'?.55:-.55)+Math.sin(animationTime*2)*.035;if(petParts.earR)petParts.earR.rotation.z=(petType==='dog'?.55:.55)+Math.sin(animationTime*2+.8)*.035;}
+ vet.position.y=Math.sin(animationTime*1.6)*.025;
+ pulse.scale.x=1+.04*Math.sin(animationTime*4);
+ floaters.forEach(f=>{f.o.position.y+=Math.sin(animationTime*1.4+f.phase)*dt*.13;f.o.rotation.y+=dt*.6});
+ if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)toast.style.opacity=0}
+ renderer.render(scene,camera)}
+animate();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2))});
+</script>
+</body>
+</html>
